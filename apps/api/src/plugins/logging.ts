@@ -1,7 +1,8 @@
 import type { FastifyPluginAsync } from "fastify";
+import fp from "fastify-plugin";
 import { randomUUID } from "node:crypto";
 
-export const loggingPlugin: FastifyPluginAsync = async (app) => {
+const loggingPluginImpl: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", async (req) => {
     req.headers["x-request-id"] ??= randomUUID();
   });
@@ -16,3 +17,5 @@ export const loggingPlugin: FastifyPluginAsync = async (app) => {
     });
   });
 };
+
+export const loggingPlugin = fp(loggingPluginImpl, { name: "neoflo-logging" });
