@@ -7,7 +7,8 @@ services:
       POSTGRES_PASSWORD: neoflo
       POSTGRES_DB: neoflo
     ports:
-      - "5432:5432"
+      # Host 5433 avoids clashing with a local Postgres already on 5432
+      - "5433:5432"
     volumes:
       - neoflo_pg:/var/lib/postgresql/data
     healthcheck:
@@ -17,7 +18,7 @@ services:
       retries: 10
 
   minio:
-    image: minio/minio:RELEASE.2024-09-13T20-26-02Z
+    image: minio/minio:latest
     container_name: neoflo-minio
     command: server /data --console-address ":9001"
     environment:
@@ -28,19 +29,14 @@ services:
       - "9001:9001"
     volumes:
       - neoflo_minio:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
 
   minio-init:
-    image: minio/mc:RELEASE.2024-09-16T23-46-24Z
+    image: minio/mc:latest
     depends_on:
       - minio
     entrypoint: >
       /bin/sh -c "
-      sleep 3;
+      sleep 5;
       mc alias set local http://minio:9000 minio minio123;
       mc mb -p local/neoflo-frames || true;
       exit 0;
