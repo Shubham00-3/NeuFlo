@@ -6,8 +6,21 @@
  */
 import { logger } from "../lib/logger";
 import { loadConfig } from "../lib/config";
+import { installPortListeners, onDomMessage } from "./messaging";
 
 logger.info("service worker boot", { ts: new Date().toISOString() });
+
+installPortListeners();
+
+onDomMessage((msg) => {
+  if (msg.type === "dom_signal") {
+    logger.debug("dom signal", msg.payload);
+    // Outbox enqueue lands in feat/outbox-transport
+  }
+  if (msg.type === "content_ready") {
+    logger.debug("content ready", msg.payload);
+  }
+});
 
 chrome.runtime.onInstalled.addListener(async (details) => {
   logger.info("onInstalled", { reason: details.reason });
@@ -15,7 +28,6 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   if (!cfg.consentGranted) {
     chrome.runtime.openOptionsPage();
   }
-  // Inject content scripts into already-open tabs (MV3 does not auto-inject).
   try {
     const tabs = await chrome.tabs.query({});
     for (const tab of tabs) {
@@ -27,7 +39,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
           files: ["content.js"],
         });
       } catch {
-        // Restricted pages — skip quietly
+        /* restricted */
       }
     }
   } catch (err) {
@@ -46,8 +58,6 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   }
 });
 
-chrome.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: false }).catch(() => {
-  /* older chrome */
-});
+chrome.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: false }).catch(() => undefined);
 
 export {};
