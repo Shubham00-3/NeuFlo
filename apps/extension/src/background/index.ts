@@ -12,13 +12,7 @@ import { enqueueEvent, flushOutbox, installOutboxAlarms } from "./outbox";
 import { saveState, loadState } from "./state";
 import { clearAllStores } from "../lib/idb";
 import { registerDevice, uploadFrame } from "../lib/api-client";
-import {
-  newId,
-  redactText,
-  sanitizeUrl,
-  SCHEMA_VERSION,
-  type ActivityKind,
-} from "@neoflo/shared";
+import { newId, redactText, sanitizeUrl, SCHEMA_VERSION, type ActivityKind } from "@neoflo/shared";
 import type { Trigger } from "./scheduler";
 
 logger.info("service worker boot", { ts: new Date().toISOString() });
@@ -26,7 +20,7 @@ logger.info("service worker boot", { ts: new Date().toISOString() });
 installPortListeners();
 installTabListeners((kind) => {
   void emitKind(kind as ActivityKind);
-});
+}, captureAndUpload);
 installIdleDetection((kind) => {
   void emitKind(kind);
 });
@@ -73,6 +67,36 @@ async function pageFromTab(tab?: chrome.tabs.Tab) {
     };
   } catch {
     return undefined;
+  }
+}
+
+async function captureAndUpload(trigger: Trigger): Promise<void> {
+  const result = await tryCaptureActive(trigger);
+  if (!result.ok || !result.isKeyframe || !result.blob) return;
+
+  const cfg = await loadConfig();
+  const sessionId = await ensureSession();
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  try {
+    const uploaded = await uploadFrame(result.blob, {
+      sessionId,
+      width: result.width ?? 0,
+      height: result.height ?? 0,
+      dhash: result.dhash?.toString() ?? "0",
+      redactedRegions: result.redactedRegions ?? 0,
+      capturedAt: new Date().toISOString(),
+    });
+    await enqueueEvent({
+      deviceId: cfg.deviceId ?? "local",
+      sessionId,
+      kind: "keyframe",
+      frameRef: uploaded.frameId,
+      page: await pageFromTab(tab),
+      redactionApplied: (result.redactedRegions ?? 0) > 0 ? ["password_field"] : [],
+      meta: { schemaVersion: SCHEMA_VERSION },
+    });
+  } catch (err) {
+    logger.warn("frame upload failed", err);
   }
 }
 
@@ -126,31 +150,7 @@ onDomMessage((msg) => {
     }
 
     if (kind && TRIGGER_MAP[kind]) {
-      const result = await tryCaptureActive(TRIGGER_MAP[kind]!);
-      if (result.ok && result.isKeyframe && result.blob) {
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        try {
-          const up = await uploadFrame(result.blob, {
-            sessionId,
-            width: result.width ?? 0,
-            height: result.height ?? 0,
-            dhash: result.dhash?.toString() ?? "0",
-            redactedRegions: result.redactedRegions ?? 0,
-            capturedAt: new Date().toISOString(),
-          });
-          await enqueueEvent({
-            deviceId: cfg.deviceId ?? "local",
-            sessionId,
-            kind: "keyframe",
-            frameRef: up.frameId,
-            page: await pageFromTab(tab),
-            redactionApplied: (result.redactedRegions ?? 0) > 0 ? ["password_field"] : [],
-            meta: { schemaVersion: SCHEMA_VERSION },
-          });
-        } catch (err) {
-          logger.warn("frame upload failed", err);
-        }
-      }
+      await captureAndUpload(TRIGGER_MAP[kind]!);
     }
   })();
 });

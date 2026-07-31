@@ -81,7 +81,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         background: resolve(__dirname, "src/background/index.ts"),
-        content: resolve(__dirname, "src/content/index.ts"),
         popup: resolve(__dirname, "src/ui/popup/index.html"),
         options: resolve(__dirname, "src/ui/options/index.html"),
         sidepanel: resolve(__dirname, "src/ui/sidepanel/index.html"),
@@ -91,7 +90,6 @@ export default defineConfig({
       output: {
         entryFileNames: (chunk) => {
           if (chunk.name === "background") return "background.js";
-          if (chunk.name === "content") return "content.js";
           if (chunk.name === "dhash.worker") return "dhash.worker.js";
           return "assets/[name]-[hash].js";
         },
