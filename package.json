@@ -1,0 +1,57 @@
+{
+  "name": "neoflo-lens",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NeoFlo Lens — Visual AI activity agent (Chrome MV3 + Fastify + dashboard)",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm run --parallel dev:api dev:worker dev:dash",
+    "dev:api": "pnpm --filter @neoflo/api dev",
+    "dev:worker": "pnpm --filter @neoflo/api worker",
+    "dev:ext": "pnpm --filter @neoflo/extension dev",
+    "dev:dash": "pnpm --filter @neoflo/dashboard dev",
+    "build": "pnpm -r run build",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm run test:unit && pnpm run test:integration",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "db:migrate": "pnpm --filter @neoflo/api db:migrate",
+    "db:studio": "pnpm --filter @neoflo/api db:studio",
+    "seed": "pnpm --filter @neoflo/api seed",
+    "ext:zip": "pnpm --filter @neoflo/extension zip",
+    "prepare": "husky || true"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.5.0",
+    "@commitlint/config-conventional": "^19.5.0",
+    "@eslint/js": "^9.11.0",
+    "@playwright/test": "^1.45.0",
+    "@typescript-eslint/eslint-plugin": "^8.7.0",
+    "@typescript-eslint/parser": "^8.7.0",
+    "eslint": "^9.11.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-react": "^7.36.1",
+    "eslint-plugin-react-hooks": "^4.6.2",
+    "globals": "^15.9.0",
+    "husky": "^9.1.6",
+    "lint-staged": "^15.2.10",
+    "prettier": "^3.3.3",
+    "typescript": "^5.5.4",
+    "typescript-eslint": "^8.7.0",
+    "vitest": "^2.1.1"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  }
+}
