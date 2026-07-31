@@ -1,0 +1,36 @@
+import { logger } from "../lib/logger";
+import { tryCaptureActive } from "./capture";
+import type { Trigger } from "./scheduler";
+
+export function installTabListeners(
+  onSignal?: (kind: string, meta?: Record<string, unknown>) => void,
+): void {
+  chrome.tabs.onActivated.addListener(async () => {
+    onSignal?.("tab_switch");
+    await tryCaptureActive("tab_activated");
+  });
+
+  chrome.tabs.onUpdated.addListener(async (_tabId, info, tab) => {
+    if (info.status === "complete" && tab.active) {
+      onSignal?.("navigation", { url: tab.url });
+      await tryCaptureActive("navigation_committed");
+    }
+  });
+
+  chrome.tabs.onCreated.addListener((tab) => {
+    onSignal?.("tab_open", { tabId: tab.id });
+  });
+
+  chrome.tabs.onRemoved.addListener((tabId) => {
+    onSignal?.("tab_close", { tabId });
+  });
+
+  chrome.downloads?.onCreated?.addListener((item) => {
+    onSignal?.("download", { id: item.id });
+    logger.debug("download start", { id: item.id });
+  });
+}
+
+export async function captureFromTrigger(trigger: Trigger): Promise<void> {
+  await tryCaptureActive(trigger);
+}
