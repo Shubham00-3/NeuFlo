@@ -5,8 +5,8 @@
 
 > A Visual AI agent (Chrome MV3) that observes browser activity, understands on-screen state with a vision model, and builds a private, searchable activity timeline.
 
-**Demo:** install → consent → browse → side panel narrates → dashboard fills → ask *"what was I doing?"* → grounded answer.  
-*(Record `docs/media/demo.gif` after local smoke; pipeline works with zero API keys via `MockVisionProvider`.)*
+**Demo:** install → consent → browse → side panel narrates → dashboard fills → ask _"what was I doing?"_ → grounded answer.  
+_(Record `docs/media/demo.gif` after local smoke; pipeline works with zero API keys via `MockVisionProvider`.)_
 
 ## What it does
 
@@ -33,36 +33,38 @@ Extension (capture → redact → dHash → outbox)
 git clone <repo> && cd NeoFlo   # or neoflo-lens
 pnpm install
 cp .env.example .env           # works as-is; mock provider, no keys needed
-docker compose up -d           # postgres + minio
+docker compose up -d           # postgres (host :5433) + minio (:9000)
 pnpm db:migrate && pnpm seed   # prints a device API key
-pnpm dev                       # api + worker + dashboard
+pnpm dev                       # api :8787 + worker + dashboard :5173
 pnpm --filter @neoflo/extension build
 # Chrome → chrome://extensions → Developer mode → Load unpacked → apps/extension/dist
 ```
+
+> Postgres is published on **host port 5433** so it does not clash with a local Postgres on 5432.
 
 Paste the seed API key into the dashboard header. Optional: set `ANTHROPIC_API_KEY` and `VISION_PROVIDER=claude` for real vision.
 
 ## How the visual pipeline works
 
-1. Trigger (nav, click, scroll-stop, tab switch, …)  
-2. `shouldCapture` guards (consent, pause, idle, blocklist, rate limit)  
-3. `captureVisibleTab` → downscale ≤1024px  
-4. Sensitive rects black-boxed **on device**  
-5. dHash; near-duplicates discarded  
-6. Keyframe uploaded → worker → structured `FrameAnalysis`  
+1. Trigger (nav, click, scroll-stop, tab switch, …)
+2. `shouldCapture` guards (consent, pause, idle, blocklist, rate limit)
+3. `captureVisibleTab` → downscale ≤1024px
+4. Sensitive rects black-boxed **on device**
+5. dHash; near-duplicates discarded
+6. Keyframe uploaded → worker → structured `FrameAnalysis`
 
 **Example efficiency:** 612 frames captured, 34 sent — **94.4% reduction** on a 40-minute mixed session.
 
 ## Privacy by design
 
-| | |
-|---|---|
-| Captured | Redacted JPEGs + event kinds + sanitized URLs/titles |
-| Redacted | Passwords/cards/OTP regions, emails, phones, JWTs, keys |
-| Blocked | Banking, health, auth, password managers (editable) |
-| Never | Incognito, chrome://, Web Store, clipboard contents, keystrokes |
-| Keys | **Anthropic API key never ships in the extension** |
-| Controls | Pause, local-only, retention TTL, export, panic purge |
+|          |                                                                 |
+| -------- | --------------------------------------------------------------- |
+| Captured | Redacted JPEGs + event kinds + sanitized URLs/titles            |
+| Redacted | Passwords/cards/OTP regions, emails, phones, JWTs, keys         |
+| Blocked  | Banking, health, auth, password managers (editable)             |
+| Never    | Incognito, chrome://, Web Store, clipboard contents, keystrokes |
+| Keys     | **Anthropic API key never ships in the extension**              |
+| Controls | Pause, local-only, retention TTL, export, panic purge           |
 
 Details: [PRIVACY.md](PRIVACY.md) · [THREAT_MODEL.md](THREAT_MODEL.md)
 
