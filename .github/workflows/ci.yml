@@ -16,9 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # No `version:` here on purpose. package.json sets
+      # "packageManager": "pnpm@9.15.0", and action-setup v4 hard-errors when
+      # both are specified rather than preferring one.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -31,9 +32,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # No `version:` here on purpose. package.json sets
+      # "packageManager": "pnpm@9.15.0", and action-setup v4 hard-errors when
+      # both are specified rather than preferring one.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -46,9 +48,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # No `version:` here on purpose. package.json sets
+      # "packageManager": "pnpm@9.15.0", and action-setup v4 hard-errors when
+      # both are specified rather than preferring one.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -73,14 +76,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-      minio:
-        image: bitnami/minio:latest
-        env:
-          MINIO_ROOT_USER: minio
-          MINIO_ROOT_PASSWORD: minio123
-          MINIO_DEFAULT_BUCKETS: neoflo-frames
-        ports:
-          - 9000:9000
     env:
       DATABASE_URL: postgres://neoflo:neoflo@localhost:5432/neoflo
       VISION_PROVIDER: mock
@@ -90,14 +85,31 @@ jobs:
       S3_BUCKET: neoflo-frames
     steps:
       - uses: actions/checkout@v4
+      # No `version:` here on purpose. package.json sets
+      # "packageManager": "pnpm@9.15.0", and action-setup v4 hard-errors when
+      # both are specified rather than preferring one.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # MinIO runs as a step, not a service container: the official image needs
+      # a `server /data` command and service containers cannot set one. Pulled
+      # from quay.io to avoid Docker Hub rate limits. The API creates the bucket
+      # itself via ensureBucket() at boot.
+      - name: Start MinIO
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=minio -e MINIO_ROOT_PASSWORD=minio123 \
+            quay.io/minio/minio server /data
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:9000/minio/health/live; then echo "minio ready"; exit 0; fi
+            sleep 1
+          done
+          echo "MinIO failed to become ready" >&2
+          docker logs minio || true
+          exit 1
       - run: pnpm db:migrate
       # The integration suite talks to a live API over HTTP, so start one and
       # wait for /readyz (which also confirms Postgres and MinIO are usable).
@@ -121,9 +133,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # No `version:` here on purpose. package.json sets
+      # "packageManager": "pnpm@9.15.0", and action-setup v4 hard-errors when
+      # both are specified rather than preferring one.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -144,9 +157,10 @@ jobs:
     needs: [build]
     steps:
       - uses: actions/checkout@v4
+      # No `version:` here on purpose. package.json sets
+      # "packageManager": "pnpm@9.15.0", and action-setup v4 hard-errors when
+      # both are specified rather than preferring one.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: 20
