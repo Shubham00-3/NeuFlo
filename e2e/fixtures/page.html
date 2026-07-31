@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>NeoFlo Fixture</title>
+  </head>
+  <body>
+    <h1>Fixture page</h1>
+    <input type="password" name="password" id="pw" placeholder="password" />
+    <button id="go">Click me</button>
+    <script>
+      document.getElementById("go").onclick = () => {
+        history.pushState({}, "", "/spa-route");
+        document.title = "SPA route";
+      };
+    </script>
+  </body>
+</html>
