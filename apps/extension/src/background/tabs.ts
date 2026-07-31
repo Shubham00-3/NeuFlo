@@ -4,16 +4,17 @@ import type { Trigger } from "./scheduler";
 
 export function installTabListeners(
   onSignal?: (kind: string, meta?: Record<string, unknown>) => void,
+  onCapture: (trigger: Trigger) => Promise<unknown> = tryCaptureActive,
 ): void {
   chrome.tabs.onActivated.addListener(async () => {
     onSignal?.("tab_switch");
-    await tryCaptureActive("tab_activated");
+    await onCapture("tab_activated");
   });
 
   chrome.tabs.onUpdated.addListener(async (_tabId, info, tab) => {
     if (info.status === "complete" && tab.active) {
       onSignal?.("navigation", { url: tab.url });
-      await tryCaptureActive("navigation_committed");
+      await onCapture("navigation_committed");
     }
   });
 

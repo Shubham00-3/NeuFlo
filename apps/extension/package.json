@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite build --watch",
-    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "build": "tsc --noEmit -p tsconfig.json && vite build && vite build --config vite.content.config.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "zip": "node scripts/zip.mjs"
   },
