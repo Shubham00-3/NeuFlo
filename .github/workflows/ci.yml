@@ -73,6 +73,14 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      minio:
+        image: bitnami/minio:latest
+        env:
+          MINIO_ROOT_USER: minio
+          MINIO_ROOT_PASSWORD: minio123
+          MINIO_DEFAULT_BUCKETS: neoflo-frames
+        ports:
+          - 9000:9000
     env:
       DATABASE_URL: postgres://neoflo:neoflo@localhost:5432/neoflo
       VISION_PROVIDER: mock
@@ -91,6 +99,21 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate
+      # The integration suite talks to a live API over HTTP, so start one and
+      # wait for /readyz (which also confirms Postgres and MinIO are usable).
+      # Without this the suite fails at beforeAll instead of passing vacuously.
+      # Runs via tsx, matching the dev script. `pnpm start` cannot be used here:
+      # tsconfig sets moduleResolution "bundler" and the workspace packages
+      # export raw .ts, so `node dist/server.js` fails to resolve either.
+      - name: Start API
+        run: |
+          pnpm --filter @neoflo/api exec tsx src/server.ts &
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:8787/readyz; then echo; exit 0; fi
+            sleep 1
+          done
+          echo "API failed to become ready" >&2
+          exit 1
       - run: pnpm test:integration
 
   build:
