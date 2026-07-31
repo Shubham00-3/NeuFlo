@@ -30,19 +30,21 @@ export class ClaudeProvider implements VisionProvider {
 
   async analyzeKeyframes(input: AnalyzeInput): Promise<AnalyzeResult> {
     const start = Date.now();
-    let model = input.forceStrong ? this.modelStrong : this.modelCheap;
+
+    // Route up front on what we can know without a call. Only confidence and
+    // uiState need a result first, so those are the sole escalation triggers —
+    // deciding "first frame of a new origin" after the fact would pay for a
+    // cheap call whose result we then discard.
+    const routeStrong = input.forceStrong || !input.context.previousCategory;
+    let model = routeStrong ? this.modelStrong : this.modelCheap;
     let result = await this.callAnalysis(model, input);
 
     if (
-      result.analysis.confidence < 0.6 ||
-      result.analysis.uiState === "unknown" ||
-      (!input.context.previousCategory && !input.forceStrong)
+      model !== this.modelStrong &&
+      (result.analysis.confidence < 0.6 || result.analysis.uiState === "unknown")
     ) {
-      // escalate
-      if (model !== this.modelStrong) {
-        model = this.modelStrong;
-        result = await this.callAnalysis(model, input);
-      }
+      model = this.modelStrong;
+      result = await this.callAnalysis(model, input);
     }
 
     return { ...result, latencyMs: Date.now() - start };
@@ -79,7 +81,7 @@ export class ClaudeProvider implements VisionProvider {
         {
           name: "record_analysis",
           description: "Record structured frame analysis",
-          input_schema: FRAME_ANALYSIS_JSON_SCHEMA as Anthropic.Tool.InputSchema,
+          input_schema: FRAME_ANALYSIS_JSON_SCHEMA as unknown as Anthropic.Tool.InputSchema,
         },
       ],
       tool_choice: { type: "tool", name: "record_analysis" },
@@ -93,9 +95,7 @@ export class ClaudeProvider implements VisionProvider {
     const analysis = FrameAnalysis.parse(toolUse.input);
     const inputTokens = msg.usage.input_tokens;
     const outputTokens = msg.usage.output_tokens;
-    const cacheHit = Boolean(
-      (msg.usage as { cache_read_input_tokens?: number }).cache_read_input_tokens,
-    );
+    const cacheHit = Boolean(msg.usage.cache_read_input_tokens);
 
     return {
       analysis,
@@ -113,9 +113,7 @@ export class ClaudeProvider implements VisionProvider {
     const max = input.maxIterations ?? 6;
     const toolsUsed: string[] = [];
     const citations: AgentResult["citations"] = [];
-    let messages: Anthropic.MessageParam[] = [
-      { role: "user", content: input.question },
-    ];
+    let messages: Anthropic.MessageParam[] = [{ role: "user", content: input.question }];
 
     for (let i = 0; i < max; i++) {
       const msg = await this.client.messages.create({
@@ -137,9 +135,7 @@ export class ClaudeProvider implements VisionProvider {
       }
 
       if (msg.stop_reason === "end_turn" || toolUses.length === 0) {
-        const answer = texts
-          .map((t) => (t.type === "text" ? t.text : ""))
-          .join("\n");
+        const answer = texts.map((t) => (t.type === "text" ? t.text : "")).join("\n");
         return { answer, iterations: i + 1, toolsUsed, citations };
       }
 
@@ -147,10 +143,7 @@ export class ClaudeProvider implements VisionProvider {
       for (const tu of toolUses) {
         if (tu.type !== "tool_use") continue;
         toolsUsed.push(tu.name);
-        const result = await input.executeTool(
-          tu.name,
-          tu.input as Record<string, unknown>,
-        );
+        const result = await input.executeTool(tu.name, tu.input as Record<string, unknown>);
         toolResults.push({
           type: "tool_result",
           tool_use_id: tu.id,

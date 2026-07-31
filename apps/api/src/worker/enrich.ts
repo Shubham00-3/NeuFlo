@@ -53,7 +53,7 @@ export async function enrichFrame(payload: {
     context: {
       url: (recent[0] as { url?: string } | undefined)?.url,
       title: (recent[0] as { title?: string } | undefined)?.title,
-      recentKinds: (recent as Array<{ kind: string }>).map((r) => r.kind).reverse(),
+      recentKinds: (recent as unknown as Array<{ kind: string }>).map((r) => r.kind).reverse(),
       previousCategory: (prev[0] as { activity_category?: string } | undefined)?.activity_category,
     },
   });
