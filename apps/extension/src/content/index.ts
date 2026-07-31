@@ -1,10 +1,11 @@
 /**
- * Content script: DOM signals + SPA router + port to service worker.
+ * Content script: DOM signals + SPA router + sensitive-rect scanner.
  */
 import { ResilientPort } from "../lib/messaging";
 import { logger } from "../lib/logger";
 import { installSpaRouter } from "./spa-router";
 import { installSignals } from "./signals";
+import { scanSensitiveRects } from "./sensitive-scanner";
 
 const port = new ResilientPort("neoflo-content");
 
@@ -22,10 +23,14 @@ const unsubSpa = installSpaRouter((url) => {
 
 const unsubSignals = installSignals((msg) => port.post(msg));
 
-// Sensitive-rect queries handled in privacy-redaction branch; respond with empty for now.
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "get_sensitive_rects") {
-    sendResponse({ rects: [], ok: true });
+    try {
+      const rects = scanSensitiveRects();
+      sendResponse({ rects, ok: true });
+    } catch {
+      sendResponse({ rects: [], ok: false });
+    }
     return true;
   }
   return false;
