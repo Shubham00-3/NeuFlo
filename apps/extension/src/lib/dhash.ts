@@ -6,7 +6,11 @@
  * 4. Pack 64 bits into BigInt
  */
 
-export function computeDhashFromBitmap(imageData: ImageData): bigint {
+export function computeDhashFromBitmap(imageData: {
+  data: Uint8ClampedArray;
+  width: number;
+  height: number;
+}): bigint {
   const src = imageData;
   // Resample to 9x8 by nearest-neighbor on grayscale
   const tw = 9;
@@ -50,8 +54,15 @@ export function hamming64(a: bigint, b: bigint): number {
   return count;
 }
 
-/** Create ImageData of solid color for tests. */
-export function solidImageData(w: number, h: number, rgb: [number, number, number]): ImageData {
+/** Minimal ImageData-like structure for Node tests (no DOM required). */
+export interface ImageDataLike {
+  data: Uint8ClampedArray;
+  width: number;
+  height: number;
+}
+
+/** Create ImageData-like solid color buffer for tests. */
+export function solidImageData(w: number, h: number, rgb: [number, number, number]): ImageDataLike {
   const data = new Uint8ClampedArray(w * h * 4);
   for (let i = 0; i < w * h; i++) {
     data[i * 4] = rgb[0];
@@ -59,5 +70,5 @@ export function solidImageData(w: number, h: number, rgb: [number, number, numbe
     data[i * 4 + 2] = rgb[2];
     data[i * 4 + 3] = 255;
   }
-  return new ImageData(data, w, h);
+  return { data, width: w, height: h };
 }

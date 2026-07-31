@@ -43,14 +43,14 @@ const RULES: Array<{
     check: (m) => luhnValid(m.replace(/\D/g, "")),
   },
   {
-    name: "phone",
-    re: /\+?\d[\d\s().-]{8,}\d/g,
-    to: "[phone]",
-  },
-  {
     name: "ssn",
     re: /\b\d{3}-\d{2}-\d{4}\b/g,
     to: "[ssn]",
+  },
+  {
+    name: "phone",
+    re: /\+?\d[\d\s().-]{8,}\d/g,
+    to: "[phone]",
   },
   {
     name: "jwt",

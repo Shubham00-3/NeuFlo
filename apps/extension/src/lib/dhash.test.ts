@@ -13,8 +13,11 @@ describe("dhash", () => {
   it("inverted-ish different solid colors differ", () => {
     const dark = solidImageData(64, 64, [0, 0, 0]);
     const light = solidImageData(64, 64, [255, 255, 255]);
-    // Uniform images may still hash similarly; gradient is better
-    const grad = new ImageData(new Uint8ClampedArray(64 * 64 * 4), 64, 64);
+    const grad = {
+      data: new Uint8ClampedArray(64 * 64 * 4),
+      width: 64,
+      height: 64,
+    };
     for (let y = 0; y < 64; y++) {
       for (let x = 0; x < 64; x++) {
         const i = (y * 64 + x) * 4;
@@ -24,7 +27,11 @@ describe("dhash", () => {
         grad.data[i + 3] = 255;
       }
     }
-    const inv = new ImageData(new Uint8ClampedArray(64 * 64 * 4), 64, 64);
+    const inv = {
+      data: new Uint8ClampedArray(64 * 64 * 4),
+      width: 64,
+      height: 64,
+    };
     for (let i = 0; i < inv.data.length; i += 4) {
       inv.data[i] = 255 - (grad.data[i] ?? 0);
       inv.data[i + 1] = 255 - (grad.data[i + 1] ?? 0);
@@ -38,7 +45,11 @@ describe("dhash", () => {
   });
 
   it("2px scroll-like shift has small distance", () => {
-    const base = new ImageData(new Uint8ClampedArray(64 * 64 * 4), 64, 64);
+    const base = {
+      data: new Uint8ClampedArray(64 * 64 * 4),
+      width: 64,
+      height: 64,
+    };
     for (let y = 0; y < 64; y++) {
       for (let x = 0; x < 64; x++) {
         const i = (y * 64 + x) * 4;
@@ -49,7 +60,11 @@ describe("dhash", () => {
         base.data[i + 3] = 255;
       }
     }
-    const shifted = new ImageData(new Uint8ClampedArray(64 * 64 * 4), 64, 64);
+    const shifted = {
+      data: new Uint8ClampedArray(64 * 64 * 4),
+      width: 64,
+      height: 64,
+    };
     for (let y = 0; y < 64; y++) {
       for (let x = 0; x < 64; x++) {
         const sx = Math.min(63, x + 2);

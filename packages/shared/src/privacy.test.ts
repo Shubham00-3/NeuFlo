@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  isBlocked,
-  isCapturableUrl,
-  luhnValid,
-  redactText,
-  sanitizeUrl,
-} from "./privacy";
+import { isBlocked, isCapturableUrl, luhnValid, redactText, sanitizeUrl } from "./privacy";
 
 describe("luhnValid", () => {
   it("accepts a known valid card number", () => {
@@ -72,7 +66,8 @@ describe("sanitizeUrl", () => {
   it("keeps scrubbed q on google.com", () => {
     const r = sanitizeUrl("https://www.google.com/search?q=alice@example.com+postgres");
     expect(r.text).toContain("q=");
-    expect(r.text).toContain("[email]");
+    // URL encoding may turn [email] into %5Bemail%5D
+    expect(decodeURIComponent(r.text)).toContain("[email]");
     expect(r.text).not.toContain("alice@");
   });
 

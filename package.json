@@ -2,6 +2,7 @@
   "name": "neoflo-lens",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "NeoFlo Lens — Visual AI activity agent (Chrome MV3 + Fastify + dashboard)",
   "packageManager": "pnpm@9.15.0",
   "engines": {
