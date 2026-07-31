@@ -6,11 +6,11 @@
 > A Visual AI agent (Chrome MV3) that observes browser activity, understands on-screen state with a vision model, and builds a private, searchable activity timeline.
 
 **Demo:** install → consent → browse → side panel narrates → dashboard fills → ask _"what was I doing?"_ → grounded answer.  
-_(Record `docs/media/demo.gif` after local smoke; pipeline works with zero API keys via `MockVisionProvider`.)_
+_The whole pipeline runs with zero API keys — `MockVisionProvider` stands in for Claude. See [Quickstart](#quickstart)._
 
 ## What it does
 
-- **Visual capture** on semantic triggers (not fixed 1 fps), with dHash keyframe selection (~94% reduction)
+- **Visual capture** on semantic triggers (not fixed 1 fps), with dHash keyframe selection to drop near-duplicate frames
 - **Privacy-first redaction** before the network (password fields black-boxed, PII scrubbed, default-deny domains)
 - **Offline-first outbox** with ULID idempotency into Postgres
 - **Vision understanding** → strict JSON (category, UI state, intent, entities) via mock or Claude
@@ -53,7 +53,7 @@ Paste the seed API key into the dashboard header. Optional: set `ANTHROPIC_API_K
 5. dHash; near-duplicates discarded
 6. Keyframe uploaded → worker → structured `FrameAnalysis`
 
-**Example efficiency:** 612 frames captured, 34 sent — **94.4% reduction** on a 40-minute mixed session.
+**Efficiency:** every capture is counted, so the dedup ratio (frames captured vs. frames actually uploaded) is reported per device by `GET /v1/usage` and in the dashboard's Cost & Efficiency panel.
 
 ## Privacy by design
 
