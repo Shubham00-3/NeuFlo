@@ -371,7 +371,9 @@ test.describe("NeoFlo extension capture pipeline", () => {
     await page.close();
   });
 
-  test("visually identical navigation is deduplicated", async (_, testInfo) => {
+  test("visually identical navigation is deduplicated", async ({
+    browserName: _browserName,
+  }, testInfo) => {
     const device = await registerDevice();
     await configure(device);
     const page = await openFixture("/dedup");
