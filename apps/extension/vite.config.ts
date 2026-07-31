@@ -1,7 +1,28 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { resolve } from "node:path";
-import { copyFileSync, mkdirSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve, dirname, relative } from "node:path";
+import {
+  copyFileSync,
+  mkdirSync,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+  statSync,
+} from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+function findHtml(dir: string, acc: string[] = []): string[] {
+  if (!existsSync(dir)) return acc;
+  for (const name of readdirSync(dir)) {
+    const p = resolve(dir, name);
+    if (statSync(p).isDirectory()) findHtml(p, acc);
+    else if (name.endsWith(".html")) acc.push(p);
+  }
+  return acc;
+}
 
 /** Multi-entry MV3 build — no crxjs/wxt; hand-written manifest + explicit rollup inputs. */
 export default defineConfig({
@@ -20,14 +41,35 @@ export default defineConfig({
             copyFileSync(src, resolve(dist, `icons/${size}.png`));
           }
         }
-        // Ensure HTML entry names match manifest
-        for (const page of ["popup", "options", "sidepanel", "offscreen"]) {
-          const htmlPath = resolve(dist, `${page}.html`);
-          if (existsSync(htmlPath)) {
-            let html = readFileSync(htmlPath, "utf8");
-            // Vite may emit nested paths; normalize script refs if needed
-            writeFileSync(htmlPath, html);
+
+        // Flatten HTML to dist root with paths relative to dist/
+        const mapping: Record<string, string> = {
+          popup: "popup.html",
+          options: "options.html",
+          sidepanel: "sidepanel.html",
+          offscreen: "offscreen.html",
+        };
+        for (const htmlPath of findHtml(dist)) {
+          let base = "";
+          for (const key of Object.keys(mapping)) {
+            if (htmlPath.includes(key)) {
+              base = mapping[key]!;
+              break;
+            }
           }
+          if (!base) continue;
+          let html = readFileSync(htmlPath, "utf8");
+          const fromDir = dirname(htmlPath);
+          // Rewrite relative asset refs to be from dist root
+          html = html.replace(/(src|href)="(\.?\.?\/?[^"]+)"/g, (_m, attr, url: string) => {
+            if (url.startsWith("http") || url.startsWith("data:") || url.startsWith("chrome")) {
+              return `${attr}="${url}"`;
+            }
+            const abs = resolve(fromDir, url);
+            const rel = relative(dist, abs).replace(/\\/g, "/");
+            return `${attr}="${rel}"`;
+          });
+          writeFileSync(resolve(dist, base), html);
         }
       },
     },

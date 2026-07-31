@@ -120,9 +120,7 @@ export async function captureForTab(
     ctx.fillRect(r.x, r.y, r.w, r.h);
   }
 
-  const redactedBitmap = canvas.transferToImageBitmap
-    ? await createImageBitmap(canvas)
-    : null;
+  const redactedBitmap = await createImageBitmap(canvas);
 
   // dHash from redacted pixels
   const imageData = ctx.getImageData(0, 0, w, h);
@@ -142,7 +140,13 @@ export async function captureForTab(
 
   if (!key) {
     redactedBitmap?.close();
-    return { ok: true, reason: "deduped", dhash, isKeyframe: false, redactedRegions: scaled.length };
+    return {
+      ok: true,
+      reason: "deduped",
+      dhash,
+      isKeyframe: false,
+      redactedRegions: scaled.length,
+    };
   }
 
   const outBlob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.6 });

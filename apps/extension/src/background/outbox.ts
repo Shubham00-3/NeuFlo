@@ -24,13 +24,22 @@ import { logger } from "../lib/logger";
 
 let lastFlushAt = 0;
 
-export async function enqueueEvent(
-  partial: Omit<ActivityEvent, "eventId" | "schemaVersion" | "tsClient" | "monotonicMs"> & {
-    eventId?: string;
-    tsClient?: string;
-    monotonicMs?: number;
-  },
-): Promise<string> {
+export type EnqueuePartial = {
+  eventId?: string;
+  deviceId?: string;
+  sessionId: string;
+  kind: ActivityEvent["kind"];
+  tsClient?: string;
+  monotonicMs?: number;
+  tabId?: number;
+  page?: ActivityEvent["page"];
+  element?: ActivityEvent["element"];
+  frameRef?: string;
+  redactionApplied?: string[];
+  meta?: Record<string, unknown>;
+};
+
+export async function enqueueEvent(partial: EnqueuePartial): Promise<string> {
   const cfg = await loadConfig();
   const event: ActivityEvent = {
     eventId: partial.eventId ?? newId(),
