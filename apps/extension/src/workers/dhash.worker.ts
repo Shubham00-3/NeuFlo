@@ -1,8 +1,24 @@
 /**
- * dHash worker placeholder — full algorithm lands in feat/perceptual-dedup.
+ * Web Worker offload for Mode B higher frame rate dHash.
  */
+import { computeDhashFromBitmap } from "../lib/dhash";
+
 self.onmessage = (ev: MessageEvent) => {
-  self.postMessage({ type: "error", error: "dhash not yet implemented", id: ev.data?.id });
+  const { id, imageData } = ev.data as {
+    id: string;
+    imageData: { data: Uint8ClampedArray; width: number; height: number };
+  };
+  try {
+    const idata = new ImageData(
+      new Uint8ClampedArray(imageData.data),
+      imageData.width,
+      imageData.height,
+    );
+    const hash = computeDhashFromBitmap(idata);
+    self.postMessage({ type: "ok", id, dhash: hash.toString() });
+  } catch (err) {
+    self.postMessage({ type: "error", id, error: String(err) });
+  }
 };
 
 export {};
