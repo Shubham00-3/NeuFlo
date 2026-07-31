@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-neo-bg text-slate-100 font-sans antialiased m-0 min-w-[320px];
+}
+
+.chip {
+  @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-slate-800 text-slate-200 border border-neo-border;
+}
