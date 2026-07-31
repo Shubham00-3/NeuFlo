@@ -38,7 +38,7 @@ export const exportRoutes: FastifyPluginAsync = async (app) => {
     await sql`DELETE FROM sessions WHERE device_id = ${deviceId}`;
     await sql`DELETE FROM daily_rollups WHERE device_id = ${deviceId}`;
     const { deleteFrameObject } = await import("../services/storage");
-    for (const row of frameKeys as Array<{ storage_key: string }>) {
+    for (const row of frameKeys as unknown as Array<{ storage_key: string }>) {
       try {
         await deleteFrameObject(row.storage_key);
       } catch {

@@ -5,10 +5,8 @@ const PREFIX = "[neoflo]";
 function log(level: Level, msg: string, data?: unknown): void {
   const line = `${PREFIX} ${msg}`;
   if (data !== undefined) {
-    // eslint-disable-next-line no-console
     console[level](line, data);
   } else {
-    // eslint-disable-next-line no-console
     console[level](line);
   }
 }
