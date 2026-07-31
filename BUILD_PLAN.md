@@ -1,6 +1,6 @@
 # NeoFlo Take-Home — Master Build Spec
 
-**Deliverable:** A Visual AI agent (Chrome MV3 extension) that observes browser activity, understands it with a vision model, and persists structured events to a database. Plus backend, dashboard, tests, docs, and a *non-squashed* git history.
+**Deliverable:** A Visual AI agent (Chrome MV3 extension) that observes browser activity, understands it with a vision model, and persists structured events to a database. Plus backend, dashboard, tests, docs, and a _non-squashed_ git history.
 
 ---
 
@@ -17,7 +17,7 @@ You are building a complete, runnable, production-shaped monorepo. Follow this s
 5. **It must run with zero API keys.** A `MockVisionProvider` must produce plausible structured output so a reviewer can `pnpm dev` and immediately see the whole loop working. Real Claude calls activate only when `ANTHROPIC_API_KEY` is set.
 6. **The Anthropic API key never ships in the extension.** All model calls go through the backend. State this explicitly in the docs and enforce it in code.
 7. **Privacy is a first-class feature, not a disclaimer.** See Section 9. This is the single biggest differentiator for this brief — the assignment is inherently invasive, and the reviewer is watching whether you noticed.
-8. When you must choose between clever and legible, choose legible. Add short comments only where the *why* is non-obvious.
+8. When you must choose between clever and legible, choose legible. Add short comments only where the _why_ is non-obvious.
 9. Pin the versions in Section 4. Do not invent library APIs. If you are unsure of an API surface, use the lowest-level well-known primitive instead of a framework helper.
 
 **Output format:** Work branch by branch. For each branch: (a) list files, (b) emit full file contents, (c) emit the git command block. Do not summarize; emit code.
@@ -33,13 +33,13 @@ Verbatim brief:
 
 **Read between the lines.** Four words carry the grade:
 
-| Word | What most candidates ship | What we ship |
-|---|---|---|
-| **Visual** | DOM event logging, no pixels | Real frame capture → perceptual dedup → vision-model understanding of on-screen state |
-| **AI agent** | A classifier that labels events | An agent with a tool loop that can be *asked* "what was I working on?" and answers from its own memory |
-| **all user activities** | clicks + urls | Layered signal fusion: pixels + DOM + navigation + focus + idle + visual state diffs |
-| **post into a database** | `fetch()` fire-and-forget | Offline outbox → idempotent batch ingest → normalized Postgres schema → async enrichment worker → rollups + pgvector semantic search |
-| **keep the whole history** | 3 commits on main | ~18 feature branches, ~90 commits, 17 `--no-ff` merge commits, ADRs, CI, tags |
+| Word                       | What most candidates ship       | What we ship                                                                                                                         |
+| -------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Visual**                 | DOM event logging, no pixels    | Real frame capture → perceptual dedup → vision-model understanding of on-screen state                                                |
+| **AI agent**               | A classifier that labels events | An agent with a tool loop that can be _asked_ "what was I working on?" and answers from its own memory                               |
+| **all user activities**    | clicks + urls                   | Layered signal fusion: pixels + DOM + navigation + focus + idle + visual state diffs                                                 |
+| **post into a database**   | `fetch()` fire-and-forget       | Offline outbox → idempotent batch ingest → normalized Postgres schema → async enrichment worker → rollups + pgvector semantic search |
+| **keep the whole history** | 3 commits on main               | ~18 feature branches, ~90 commits, 17 `--no-ff` merge commits, ADRs, CI, tags                                                        |
 
 The reviewer will spend most of their time in three places: the **commit graph**, the **README**, and the **privacy model**. Optimize hard for those three, and make the code back them up.
 
@@ -58,11 +58,12 @@ A user installs "NeoFlo Lens." On first run they see a consent screen that expla
 14:18  Idle      —
 ```
 
-They can ask the side panel *"summarize my last hour"* or *"when was I looking at pricing pages?"* and get an answer grounded in stored events.
+They can ask the side panel _"summarize my last hour"_ or _"when was I looking at pricing pages?"_ and get an answer grounded in stored events.
 
 ### 2.2 Feature list (all required)
 
 **Capture**
+
 - F1. Mode A (default): `chrome.tabs.captureVisibleTab` on smart triggers. No extra permission prompt.
 - F2. Mode B (opt-in): continuous `getDisplayMedia` stream in an offscreen document, frames pulled at an adaptive rate.
 - F3. DOM activity signals from a content script: navigation, SPA route change, click (with element descriptor, not raw text), scroll-stop, focus/blur, visibility change, form submit, copy/paste (event only, never clipboard contents), download start, tab open/close/switch.
@@ -70,6 +71,7 @@ They can ask the side panel *"summarize my last hour"* or *"when was I looking a
 - F5. Visual state-change detection: label transitions like `modal_opened`, `error_toast`, `form_submitted`, `loading→loaded` from frame pairs. This is the part DOM logging cannot do.
 
 **Intelligence**
+
 - F6. Perceptual dedup (dHash + Hamming distance) — only keyframes reach the model.
 - F7. Vision analysis returning strict JSON via tool-schema-constrained output.
 - F8. Two-tier model routing: cheap model for classification, strong model for ambiguous/high-value frames.
@@ -77,6 +79,7 @@ They can ask the side panel *"summarize my last hour"* or *"when was I looking a
 - F10. Session rollups + daily digest + pgvector semantic search over activity summaries.
 
 **Privacy**
+
 - F11. Blocking consent gate — the extension captures nothing until consent is recorded.
 - F12. Domain blocklist (user-editable) + shipped default-deny list (banking, health, auth, password managers).
 - F13. Pre-upload pixel redaction: black-box any region occupied by a sensitive input.
@@ -86,6 +89,7 @@ They can ask the side panel *"summarize my last hour"* or *"when was I looking a
 - F17. Local-only mode: capture + store locally, upload nothing.
 
 **Ops**
+
 - F18. Offline-first outbox, idempotent delivery, exponential backoff with jitter.
 - F19. Cost/usage dashboard: frames captured, frames sent, tokens, estimated $ per day, dedup savings ratio.
 - F20. Structured logs, `/healthz`, `/readyz`, per-device rate limits.
@@ -141,7 +145,7 @@ flowchart TB
 
 ### 3.1 The five design decisions worth defending (write an ADR for each)
 
-- **ADR-001 — Event-triggered capture over fixed-interval polling.** Fixed 1 fps is 86,400 frames/day and mostly identical. We capture on *semantic* triggers and gate on perceptual change. Result: ~95% frame reduction at equal information content. Record the measured ratio in the README.
+- **ADR-001 — Event-triggered capture over fixed-interval polling.** Fixed 1 fps is 86,400 frames/day and mostly identical. We capture on _semantic_ triggers and gate on perceptual change. Result: ~95% frame reduction at equal information content. Record the measured ratio in the README.
 - **ADR-002 — Redact in the extension, before the network.** Redaction on the server means raw pixels of a password field already left the machine. Redaction is client-side and irreversible; the server never sees the original.
 - **ADR-003 — Offscreen document for media + canvas.** MV3 service workers have no DOM, so `getDisplayMedia` and `<video>` frame grabbing are impossible there. One offscreen document, reason `USER_MEDIA`, is the only supported path.
 - **ADR-004 — Backend-proxied model calls.** An extension is a public artifact; a bundled API key is a leaked API key. The backend holds the key, enforces per-device quotas, and lets us swap providers without shipping an update.
@@ -266,15 +270,29 @@ import { z } from "zod";
 export const SCHEMA_VERSION = 1;
 
 export const ActivityKind = z.enum([
-  "navigation", "click", "scroll_stop", "focus_change", "form_submit",
-  "copy", "paste", "download", "tab_open", "tab_close", "tab_switch",
-  "visibility_change", "idle_start", "idle_end", "keyframe",
-  "visual_state_change", "session_start", "session_end",
+  "navigation",
+  "click",
+  "scroll_stop",
+  "focus_change",
+  "form_submit",
+  "copy",
+  "paste",
+  "download",
+  "tab_open",
+  "tab_close",
+  "tab_switch",
+  "visibility_change",
+  "idle_start",
+  "idle_end",
+  "keyframe",
+  "visual_state_change",
+  "session_start",
+  "session_end",
 ]);
 export type ActivityKind = z.infer<typeof ActivityKind>;
 
 export const PageContext = z.object({
-  url: z.string().url(),            // already sanitized: query/hash stripped unless allowlisted
+  url: z.string().url(), // already sanitized: query/hash stripped unless allowlisted
   origin: z.string(),
   title: z.string().max(300),
   pathDepth: z.number().int(),
@@ -283,25 +301,25 @@ export const PageContext = z.object({
 });
 
 export const ElementDescriptor = z.object({
-  role: z.string().optional(),      // aria role
+  role: z.string().optional(), // aria role
   tag: z.string(),
   label: z.string().max(120).optional(), // aria-label / visible text, scrubbed
-  selectorHash: z.string(),         // stable hash of the CSS path — never the raw path
+  selectorHash: z.string(), // stable hash of the CSS path — never the raw path
   boundingBox: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }).optional(),
 });
 
 export const ActivityEvent = z.object({
-  eventId: z.string(),              // ULID, client-generated → idempotency key
+  eventId: z.string(), // ULID, client-generated → idempotency key
   schemaVersion: z.literal(SCHEMA_VERSION),
   deviceId: z.string(),
   sessionId: z.string(),
   kind: ActivityKind,
-  tsClient: z.string().datetime(),  // ISO, client clock
-  monotonicMs: z.number(),          // performance.now() at capture, for ordering
+  tsClient: z.string().datetime(), // ISO, client clock
+  monotonicMs: z.number(), // performance.now() at capture, for ordering
   tabId: z.number().int().optional(),
   page: PageContext.optional(),
   element: ElementDescriptor.optional(),
-  frameRef: z.string().optional(),  // frameId if a keyframe accompanies this event
+  frameRef: z.string().optional(), // frameId if a keyframe accompanies this event
   redactionApplied: z.array(z.string()).default([]), // e.g. ["password_field","email_text"]
   meta: z.record(z.unknown()).default({}),
 });
@@ -322,23 +340,51 @@ This is the tool schema handed to the model. **Strict — no free-form prose fie
 ```ts
 export const FrameAnalysis = z.object({
   activityCategory: z.enum([
-    "reading","writing","coding","reviewing","communication","search",
-    "media","shopping","admin","navigation","idle","unknown",
+    "reading",
+    "writing",
+    "coding",
+    "reviewing",
+    "communication",
+    "search",
+    "media",
+    "shopping",
+    "admin",
+    "navigation",
+    "idle",
+    "unknown",
   ]),
-  appOrSite: z.string().max(80),          // "GitHub", "Gmail", "Notion"
+  appOrSite: z.string().max(80), // "GitHub", "Gmail", "Notion"
   uiState: z.enum([
-    "content","form","modal","loading","error","empty","auth_wall","paywall","unknown",
+    "content",
+    "form",
+    "modal",
+    "loading",
+    "error",
+    "empty",
+    "auth_wall",
+    "paywall",
+    "unknown",
   ]),
   visualTransition: z.enum([
-    "none","modal_opened","modal_closed","navigated","form_submitted",
-    "error_appeared","content_loaded","tab_changed",
+    "none",
+    "modal_opened",
+    "modal_closed",
+    "navigated",
+    "form_submitted",
+    "error_appeared",
+    "content_loaded",
+    "tab_changed",
   ]),
-  intent: z.string().max(160),            // "comparing Postgres partitioning strategies"
-  entities: z.array(z.object({
-    type: z.enum(["repo","file","person","product","document","query","org","other"]),
-    value: z.string().max(80),
-  })).max(8),
-  containsSensitive: z.boolean(),          // model's own flag → triggers re-redaction + no storage
+  intent: z.string().max(160), // "comparing Postgres partitioning strategies"
+  entities: z
+    .array(
+      z.object({
+        type: z.enum(["repo", "file", "person", "product", "document", "query", "org", "other"]),
+        value: z.string().max(80),
+      }),
+    )
+    .max(8),
+  containsSensitive: z.boolean(), // model's own flag → triggers re-redaction + no storage
   summary: z.string().max(240),
   confidence: z.number().min(0).max(1),
 });
@@ -484,8 +530,15 @@ CREATE TABLE audit_log (                         -- every privacy-relevant actio
   "minimum_chrome_version": "116",
   "description": "A visual AI agent that observes your browsing, understands it on-screen, and builds a private, searchable activity timeline.",
   "permissions": [
-    "storage", "tabs", "activeTab", "scripting", "idle",
-    "alarms", "offscreen", "sidePanel", "downloads"
+    "storage",
+    "tabs",
+    "activeTab",
+    "scripting",
+    "idle",
+    "alarms",
+    "offscreen",
+    "sidePanel",
+    "downloads"
   ],
   "optional_permissions": ["tabCapture"],
   "host_permissions": ["<all_urls>"],
@@ -493,13 +546,15 @@ CREATE TABLE audit_log (                         -- every privacy-relevant actio
   "action": { "default_popup": "popup.html" },
   "side_panel": { "default_path": "sidepanel.html" },
   "options_page": "options.html",
-  "content_scripts": [{
-    "matches": ["<all_urls>"],
-    "exclude_matches": ["*://chrome.google.com/webstore/*", "*://chromewebstore.google.com/*"],
-    "js": ["content.js"],
-    "run_at": "document_idle",
-    "all_frames": false
-  }],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "exclude_matches": ["*://chrome.google.com/webstore/*", "*://chromewebstore.google.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
   "web_accessible_resources": [{ "resources": ["dhash.worker.js"], "matches": ["<all_urls>"] }],
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
 }
@@ -528,30 +583,39 @@ CREATE TABLE audit_log (                         -- every privacy-relevant actio
 // Central question: should we capture RIGHT NOW?
 // Answered from persisted state only — the SW may have just cold-started.
 
-const MIN_INTERVAL_MS   = 1_500;    // never faster than this
-const MAX_INTERVAL_MS   = 60_000;   // heartbeat even if nothing changes
-const DHASH_THRESHOLD   = 8;        // Hamming distance over 64 bits
-const IDLE_DETECT_SECS  = 60;
+const MIN_INTERVAL_MS = 1_500; // never faster than this
+const MAX_INTERVAL_MS = 60_000; // heartbeat even if nothing changes
+const DHASH_THRESHOLD = 8; // Hamming distance over 64 bits
+const IDLE_DETECT_SECS = 60;
 
 type Trigger =
-  | "navigation_committed" | "spa_route_change" | "tab_activated"
-  | "click" | "scroll_stop" | "dom_mutation_burst"
-  | "idle_end" | "heartbeat" | "manual";
+  | "navigation_committed"
+  | "spa_route_change"
+  | "tab_activated"
+  | "click"
+  | "scroll_stop"
+  | "dom_mutation_burst"
+  | "idle_end"
+  | "heartbeat"
+  | "manual";
 
-interface Decision { capture: boolean; reason: string; }
+interface Decision {
+  capture: boolean;
+  reason: string;
+}
 
 export async function shouldCapture(trigger: Trigger, tab: chrome.tabs.Tab): Promise<Decision> {
   const s = await loadState();
-  if (!s.consentGranted)                    return { capture: false, reason: "no_consent" };
-  if (s.paused)                             return { capture: false, reason: "paused" };
-  if (s.isIdle && trigger !== "idle_end")   return { capture: false, reason: "idle" };
-  if (tab.incognito)                        return { capture: false, reason: "incognito" };
-  if (!isCapturableUrl(tab.url))            return { capture: false, reason: "unsupported_scheme" };
-  if (isBlocked(tab.url, s.blocklist))      return { capture: false, reason: "blocklisted" };
-  if (!tokenBucket.tryTake())               return { capture: false, reason: "rate_limited" };
+  if (!s.consentGranted) return { capture: false, reason: "no_consent" };
+  if (s.paused) return { capture: false, reason: "paused" };
+  if (s.isIdle && trigger !== "idle_end") return { capture: false, reason: "idle" };
+  if (tab.incognito) return { capture: false, reason: "incognito" };
+  if (!isCapturableUrl(tab.url)) return { capture: false, reason: "unsupported_scheme" };
+  if (isBlocked(tab.url, s.blocklist)) return { capture: false, reason: "blocklisted" };
+  if (!tokenBucket.tryTake()) return { capture: false, reason: "rate_limited" };
   const since = Date.now() - s.lastCaptureAt;
   if (since < MIN_INTERVAL_MS && trigger !== "navigation_committed")
-                                            return { capture: false, reason: "min_interval" };
+    return { capture: false, reason: "min_interval" };
   return { capture: true, reason: trigger };
 }
 
@@ -614,12 +678,19 @@ Returns viewport-relative rects to black out. Scan on `capture_request`, cache 5
 ```ts
 const SENSITIVE_SELECTORS = [
   'input[type="password"]',
-  'input[autocomplete*="cc-"]', 'input[autocomplete="one-time-code"]',
-  'input[name*="card" i]', 'input[name*="cvv" i]', 'input[name*="ssn" i]',
-  'input[name*="account" i]', 'input[name*="routing" i]',
-  '[data-sensitive]', '[aria-label*="password" i]',
-  'iframe[src*="js.stripe.com"]', 'iframe[src*="paypal.com"]',
-  'iframe[title*="card" i]', 'iframe[title*="Secure payment" i]',
+  'input[autocomplete*="cc-"]',
+  'input[autocomplete="one-time-code"]',
+  'input[name*="card" i]',
+  'input[name*="cvv" i]',
+  'input[name*="ssn" i]',
+  'input[name*="account" i]',
+  'input[name*="routing" i]',
+  "[data-sensitive]",
+  '[aria-label*="password" i]',
+  'iframe[src*="js.stripe.com"]',
+  'iframe[src*="paypal.com"]',
+  'iframe[title*="card" i]',
+  'iframe[title*="Secure payment" i]',
 ];
 // Also: expand each rect by 4px, clamp to viewport, merge overlapping rects,
 // scale by (targetWidth / window.innerWidth) before drawing.
@@ -642,17 +713,21 @@ Applied to every string that leaves the device — titles, aria-labels, URLs, el
 
 ```ts
 const RULES = [
-  { name: "email",      re: /[\w.+-]+@[\w-]+\.[\w.]{2,}/g,                      to: "[email]" },
-  { name: "card",       re: /\b(?:\d[ -]*?){13,19}\b/g,                         to: "[card]",  check: luhn },
-  { name: "phone",      re: /\+?\d[\d\s().-]{8,}\d/g,                           to: "[phone]" },
-  { name: "ssn",        re: /\b\d{3}-\d{2}-\d{4}\b/g,                           to: "[ssn]" },
-  { name: "jwt",        re: /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, to: "[jwt]" },
-  { name: "api_key",    re: /\b(sk|pk|ghp|gho|xox[bap])[-_][A-Za-z0-9_-]{16,}\b/g, to: "[key]" },
-  { name: "long_token", re: /\b[A-Za-z0-9_-]{40,}\b/g,                          to: "[token]" },
+  { name: "email", re: /[\w.+-]+@[\w-]+\.[\w.]{2,}/g, to: "[email]" },
+  { name: "card", re: /\b(?:\d[ -]*?){13,19}\b/g, to: "[card]", check: luhn },
+  { name: "phone", re: /\+?\d[\d\s().-]{8,}\d/g, to: "[phone]" },
+  { name: "ssn", re: /\b\d{3}-\d{2}-\d{4}\b/g, to: "[ssn]" },
+  {
+    name: "jwt",
+    re: /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g,
+    to: "[jwt]",
+  },
+  { name: "api_key", re: /\b(sk|pk|ghp|gho|xox[bap])[-_][A-Za-z0-9_-]{16,}\b/g, to: "[key]" },
+  { name: "long_token", re: /\b[A-Za-z0-9_-]{40,}\b/g, to: "[token]" },
 ];
 ```
 
-**URL sanitizer:** keep scheme + host + path; drop the entire query string and fragment *except* a small allowlist (`q`, `query`, `search` on known search engines — and scrub those values too). Never store `?token=`, `?code=`, `?session=`.
+**URL sanitizer:** keep scheme + host + path; drop the entire query string and fragment _except_ a small allowlist (`q`, `query`, `search` on known search engines — and scrub those values too). Never store `?token=`, `?code=`, `?session=`.
 
 ### 9.5 Controls
 
@@ -688,30 +763,32 @@ Add a `chrome.alarms.create('outbox-flush', { periodInMinutes: 1 })` as the cold
 
 ## SECTION 11 — BACKEND API
 
-| Method | Path | Notes |
-|---|---|---|
-| POST | `/v1/devices/register` | returns `{ deviceId, apiKey }` once; stores sha256 hash |
-| POST | `/v1/events:batch` | zod-validated, idempotent upsert, per-event accept/reject |
-| POST | `/v1/frames` | multipart; ≤2 MB; jpeg only (sniff magic bytes, don't trust content-type); → object store; enqueue `analyze_frame` |
-| GET | `/v1/sessions` | paginated |
-| GET | `/v1/sessions/:id/timeline` | events + analyses joined, cursor-paginated |
-| GET | `/v1/frames/:id/url` | short-lived presigned GET |
-| POST | `/v1/search` | hybrid: pgvector cosine + Postgres FTS on summary/intent |
-| POST | `/v1/agent/ask` | the agent loop, SSE-streamed |
-| GET | `/v1/usage` | frames, dedup ratio, tokens, cost by day |
-| GET | `/v1/export` | NDJSON stream |
-| DELETE | `/v1/device/data` | panic purge |
-| GET | `/healthz` `/readyz` | readyz checks DB + object store |
+| Method | Path                        | Notes                                                                                                              |
+| ------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| POST   | `/v1/devices/register`      | returns `{ deviceId, apiKey }` once; stores sha256 hash                                                            |
+| POST   | `/v1/events:batch`          | zod-validated, idempotent upsert, per-event accept/reject                                                          |
+| POST   | `/v1/frames`                | multipart; ≤2 MB; jpeg only (sniff magic bytes, don't trust content-type); → object store; enqueue `analyze_frame` |
+| GET    | `/v1/sessions`              | paginated                                                                                                          |
+| GET    | `/v1/sessions/:id/timeline` | events + analyses joined, cursor-paginated                                                                         |
+| GET    | `/v1/frames/:id/url`        | short-lived presigned GET                                                                                          |
+| POST   | `/v1/search`                | hybrid: pgvector cosine + Postgres FTS on summary/intent                                                           |
+| POST   | `/v1/agent/ask`             | the agent loop, SSE-streamed                                                                                       |
+| GET    | `/v1/usage`                 | frames, dedup ratio, tokens, cost by day                                                                           |
+| GET    | `/v1/export`                | NDJSON stream                                                                                                      |
+| DELETE | `/v1/device/data`           | panic purge                                                                                                        |
+| GET    | `/healthz` `/readyz`        | readyz checks DB + object store                                                                                    |
 
 **Auth:** `Authorization: Bearer <deviceApiKey>`. Constant-time compare against the stored hash. Per-device rate limit: 60 req/min, 600 frames/hour (configurable). Reject unknown `schemaVersion` with a clear message.
 
 **Worker** (`apps/api/src/worker/`): a loop claiming jobs with
+
 ```sql
 UPDATE jobs SET status='running', attempts=attempts+1
 WHERE id = (SELECT id FROM jobs WHERE status='pending' AND run_after<=now()
             ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1)
 RETURNING *;
 ```
+
 Concurrency 4. Failures → `status='pending'`, `run_after = now() + backoff`, max 5 attempts then `failed`.
 
 ---
@@ -720,7 +797,7 @@ Concurrency 4. Failures → `status='pending'`, `run_after = now() + backoff`, m
 
 ### 12.1 Frame analysis call
 
-- Batch **1–3 consecutive keyframes** in one request so the model can see the *transition* (that's what fills `visualTransition`).
+- Batch **1–3 consecutive keyframes** in one request so the model can see the _transition_ (that's what fills `visualTransition`).
 - Attach a **context envelope** of already-sanitized text: url, title, last 5 event kinds, session elapsed, previous analysis category.
 - Force structured output with a **tool definition** whose `input_schema` is the JSON Schema of `FrameAnalysis` (Section 6.2), and `tool_choice: { type: "tool", name: "record_analysis" }`. Parse `tool_use.input` — never regex prose.
 - **Prompt caching** on the system prompt + tool schema (`cache_control: { type: "ephemeral" }`). It's identical on every call; this is a large real cost saving. Report the cache-hit rate in `/v1/usage`.
@@ -750,7 +827,7 @@ Rules:
 - Always answer by calling the `record_analysis` tool. Never reply with prose.
 ```
 
-### 12.3 The agent loop (this is what makes it an *agent*)
+### 12.3 The agent loop (this is what makes it an _agent_)
 
 `POST /v1/agent/ask { question, sessionId?, timeRange? }` runs a bounded tool loop (max 6 iterations) over **read-only** tools:
 
@@ -791,6 +868,7 @@ Dark mode, responsive, empty states, loading skeletons, and error boundaries. Sh
 ## SECTION 14 — TESTING
 
 **Unit (vitest) — these specific cases:**
+
 - `dhash`: identical → 0; 2px scroll → <8; different page → >16; inverted → 64
 - `hamming64` against a brute-force reference
 - `redactText`: each rule; Luhn rejects non-cards; idempotent (redact(redact(x)) === redact(x))
@@ -801,6 +879,7 @@ Dark mode, responsive, empty states, loading skeletons, and error boundaries. Sh
 - `EventBatch` zod: rejects bad schemaVersion, >200 events, bad URLs
 
 **Integration (vitest + real Postgres via docker-compose):**
+
 - ingest is idempotent: POST the same batch twice → one row
 - partial rejection returns per-event reasons and the outbox keeps only rejected
 - worker claims exactly once under concurrency 4
@@ -808,11 +887,13 @@ Dark mode, responsive, empty states, loading skeletons, and error boundaries. Sh
 - `MockVisionProvider` end-to-end: frame → job → analysis row → timeline API
 
 **E2E (Playwright, real Chromium with the unpacked extension):**
+
 ```ts
-const ctx = await chromium.launchPersistentContext('', {
+const ctx = await chromium.launchPersistentContext("", {
   args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
 });
 ```
+
 - consent gate blocks capture until accepted
 - navigating a local fixture page produces a `navigation` event in the outbox
 - a fixture page with `<input type="password">` yields a frame with `redacted_regions > 0`
@@ -854,6 +935,7 @@ git config pull.rebase false
 ```
 
 Per branch:
+
 ```bash
 git switch -c feat/<name>
 # … 3–8 focused commits, each one working …
@@ -866,27 +948,27 @@ git merge --no-ff feat/<name> -m "merge: <name> — <one-line what and why>"
 
 ### 16.2 Branch sequence (18 branches, ~90 commits, 17 merge commits)
 
-| # | Branch | Commits (subjects) |
-|---|---|---|
-| 0 | `main` bootstrap | `chore: initialize repository`, `docs: add README skeleton and problem statement`, `chore: add MIT license and gitignore` → tag `v0.0.1` |
-| 1 | `chore/monorepo-scaffold` | pnpm workspace · tsconfig.base strict · eslint flat + prettier · husky + commitlint · GitHub Actions lint+typecheck · CONTRIBUTING with no-squash policy |
-| 2 | `feat/event-contracts` | zod ActivityEvent + envelope · ULID helpers · EventBatch + limits · unit tests · docs/DATA_MODEL.md |
-| 3 | `feat/extension-skeleton` | manifest v3 · vite multi-entry config · service worker boot + lifecycle logs · popup/options/sidepanel React shells · tailwind · icons |
-| 4 | `feat/dom-activity-tracker` | content script bootstrap · ResilientPort with reconnect · click/scroll/focus/visibility signals · pushState SPA router patch · throttle+debounce utils · tests |
-| 5 | `feat/frame-capture` | token-bucket capture limiter · captureVisibleTab + skip reasons · OffscreenCanvas downscale + jpeg encode · offscreen document manager for Mode B · getDisplayMedia handoff · tests |
-| 6 | `feat/perceptual-dedup` | dhash implementation · hamming64 + popcount · keyframe selector + adaptive backoff · web worker offload · dedup stats counters · tests incl. golden images |
-| 7 | `feat/privacy-consent-gate` | consent screen + versioning · storage schema · shouldCapture consent guard · audit event · e2e: no capture before consent |
-| 8 | `feat/privacy-redaction` | sensitive selector scanner + rect merge · pixel black-boxing before hash · text scrubber rules + Luhn · URL sanitizer · default-deny blocklist + editor UI · fail-closed on scanner timeout · tests |
-| 9 | `feat/outbox-transport` | IndexedDB outbox store · batcher + size caps · backoff with jitter · dead-letter store + UI · alarm-based cold-start flush · unload beacon · tests |
-| 10 | `feat/api-ingest` | fastify bootstrap + pino + env zod · docker-compose postgres+minio · drizzle schema + first migration · device register + bearer auth · POST /v1/events:batch idempotent · POST /v1/frames with magic-byte sniff · rate limit plugin · healthz/readyz · integration tests |
-| 11 | `feat/vision-pipeline` | VisionProvider interface · MockVisionProvider · ClaudeProvider with tool-forced JSON · prompt caching · two-tier model routing · postgres job queue with SKIP LOCKED · enrich worker · cost accounting + daily cap · retries · integration tests |
-| 12 | `feat/agent-loop` | read-only tool definitions · bounded loop (max 6) · device-scoped tool execution · POST /v1/agent/ask SSE · prompt-injection hardening + test · side panel AskBox |
-| 13 | `feat/sessionization-rollups` | session boundary detection · rollup_session job + narrative · embeddings + pgvector hnsw · hybrid search endpoint · daily_rollups + purge job · tests |
-| 14 | `feat/sidepanel-live-ui` | live feed via port stream · category chips + thumbnails · controls (pause/mode/local-only) · usage mini-panel · keyboard shortcut command |
-| 15 | `feat/dashboard` | vite react app + api client · timeline view · filmstrip scrubber · search panel · insights charts · cost & efficiency panel · empty/loading/error states · seed script |
-| 16 | `feat/observability-hardening` | structured request logging + request ids · error boundaries · input size limits · CI e2e job · extension zip artifact |
-| 17 | `test/e2e-playwright` | playwright config with persistent context · fixture pages · consent/redaction/blocklist/pause/purge specs |
-| 18 | `docs/architecture-and-adrs` | ARCHITECTURE.md + mermaid · 5 ADRs · PRIVACY.md · THREAT_MODEL.md · CAPTURE_PIPELINE.md · GIT_WORKFLOW.md · README rewrite with screenshots + demo gif · CHANGELOG → tag `v1.0.0` |
+| #   | Branch                         | Commits (subjects)                                                                                                                                                                                                                                                        |
+| --- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | `main` bootstrap               | `chore: initialize repository`, `docs: add README skeleton and problem statement`, `chore: add MIT license and gitignore` → tag `v0.0.1`                                                                                                                                  |
+| 1   | `chore/monorepo-scaffold`      | pnpm workspace · tsconfig.base strict · eslint flat + prettier · husky + commitlint · GitHub Actions lint+typecheck · CONTRIBUTING with no-squash policy                                                                                                                  |
+| 2   | `feat/event-contracts`         | zod ActivityEvent + envelope · ULID helpers · EventBatch + limits · unit tests · docs/DATA_MODEL.md                                                                                                                                                                       |
+| 3   | `feat/extension-skeleton`      | manifest v3 · vite multi-entry config · service worker boot + lifecycle logs · popup/options/sidepanel React shells · tailwind · icons                                                                                                                                    |
+| 4   | `feat/dom-activity-tracker`    | content script bootstrap · ResilientPort with reconnect · click/scroll/focus/visibility signals · pushState SPA router patch · throttle+debounce utils · tests                                                                                                            |
+| 5   | `feat/frame-capture`           | token-bucket capture limiter · captureVisibleTab + skip reasons · OffscreenCanvas downscale + jpeg encode · offscreen document manager for Mode B · getDisplayMedia handoff · tests                                                                                       |
+| 6   | `feat/perceptual-dedup`        | dhash implementation · hamming64 + popcount · keyframe selector + adaptive backoff · web worker offload · dedup stats counters · tests incl. golden images                                                                                                                |
+| 7   | `feat/privacy-consent-gate`    | consent screen + versioning · storage schema · shouldCapture consent guard · audit event · e2e: no capture before consent                                                                                                                                                 |
+| 8   | `feat/privacy-redaction`       | sensitive selector scanner + rect merge · pixel black-boxing before hash · text scrubber rules + Luhn · URL sanitizer · default-deny blocklist + editor UI · fail-closed on scanner timeout · tests                                                                       |
+| 9   | `feat/outbox-transport`        | IndexedDB outbox store · batcher + size caps · backoff with jitter · dead-letter store + UI · alarm-based cold-start flush · unload beacon · tests                                                                                                                        |
+| 10  | `feat/api-ingest`              | fastify bootstrap + pino + env zod · docker-compose postgres+minio · drizzle schema + first migration · device register + bearer auth · POST /v1/events:batch idempotent · POST /v1/frames with magic-byte sniff · rate limit plugin · healthz/readyz · integration tests |
+| 11  | `feat/vision-pipeline`         | VisionProvider interface · MockVisionProvider · ClaudeProvider with tool-forced JSON · prompt caching · two-tier model routing · postgres job queue with SKIP LOCKED · enrich worker · cost accounting + daily cap · retries · integration tests                          |
+| 12  | `feat/agent-loop`              | read-only tool definitions · bounded loop (max 6) · device-scoped tool execution · POST /v1/agent/ask SSE · prompt-injection hardening + test · side panel AskBox                                                                                                         |
+| 13  | `feat/sessionization-rollups`  | session boundary detection · rollup_session job + narrative · embeddings + pgvector hnsw · hybrid search endpoint · daily_rollups + purge job · tests                                                                                                                     |
+| 14  | `feat/sidepanel-live-ui`       | live feed via port stream · category chips + thumbnails · controls (pause/mode/local-only) · usage mini-panel · keyboard shortcut command                                                                                                                                 |
+| 15  | `feat/dashboard`               | vite react app + api client · timeline view · filmstrip scrubber · search panel · insights charts · cost & efficiency panel · empty/loading/error states · seed script                                                                                                    |
+| 16  | `feat/observability-hardening` | structured request logging + request ids · error boundaries · input size limits · CI e2e job · extension zip artifact                                                                                                                                                     |
+| 17  | `test/e2e-playwright`          | playwright config with persistent context · fixture pages · consent/redaction/blocklist/pause/purge specs                                                                                                                                                                 |
+| 18  | `docs/architecture-and-adrs`   | ARCHITECTURE.md + mermaid · 5 ADRs · PRIVACY.md · THREAT_MODEL.md · CAPTURE_PIPELINE.md · GIT_WORKFLOW.md · README rewrite with screenshots + demo gif · CHANGELOG → tag `v1.0.0`                                                                                         |
 
 After branch 18: `git tag -a v1.0.0 -m "v1.0.0 — Visual AI activity agent"`.
 
@@ -911,12 +993,12 @@ Order matters:
 3. **What it does** — 5 bullets.
 4. **Architecture** — the mermaid diagram inline (GitHub renders it).
 5. **Quickstart** — the exact block from Section 15, verified working from a clean clone.
-6. **How the visual pipeline works** — trigger → capture → redact → dHash → keyframe → vision → structured JSON. With the measured dedup ratio, e.g. *"On a 40-minute browsing session: 612 frames captured, 34 sent for analysis — 94.4% reduction."* Real numbers from your own run.
-7. **Privacy by design** — the full table of what is captured, what is redacted, what is stored, retention, and how to delete. Explicitly: *the model API key never ships in the extension.*
+6. **How the visual pipeline works** — trigger → capture → redact → dHash → keyframe → vision → structured JSON. Quote a dedup ratio only if you have actually measured it on your own run; otherwise point at `GET /v1/usage`, which reports it live. Never ship an illustrative figure as though it were a measurement.
+7. **Privacy by design** — the full table of what is captured, what is redacted, what is stored, retention, and how to delete. Explicitly: _the model API key never ships in the extension._
 8. **Data model** — the ER summary + link to `docs/DATA_MODEL.md`.
 9. **Testing** — what's covered, how to run, coverage number.
 10. **Engineering notes / trade-offs** — 6–8 honest bullets: why Postgres-as-queue instead of Redis; why no OCR (vision model subsumes it); what breaks at 10k users; what you'd do with another week.
-11. **Git history** — a short note: *"This repo preserves full branch history with `--no-ff` merges; run `git log --graph --oneline --all`."* Plus a screenshot of the graph.
+11. **Git history** — a short note: _"This repo preserves full branch history with `--no-ff` merges; run `git log --graph --oneline --all`."_ Plus a screenshot of the graph.
 12. **Ethics & intended use** — this is a consent-based self-quantification tool, not employee surveillance. Say so plainly.
 
 ---
@@ -924,6 +1006,7 @@ Order matters:
 ## SECTION 18 — ACCEPTANCE CHECKLIST (self-verify each before finishing)
 
 **Functional**
+
 - [ ] Loads unpacked in Chrome with zero console errors
 - [ ] Captures nothing until consent is granted
 - [ ] Produces events for navigation, click, scroll-stop, tab switch, idle
@@ -940,6 +1023,7 @@ Order matters:
 - [ ] Service worker survives forced termination (`chrome://serviceworker-internals` → Stop) and resumes correctly
 
 **Quality**
+
 - [ ] `pnpm typecheck` clean, `strict: true`, zero `any` in `packages/shared`
 - [ ] `pnpm lint` clean
 - [ ] All tests pass locally and in CI
@@ -947,6 +1031,7 @@ Order matters:
 - [ ] `.env.example` complete; no secret anywhere in git history (`git log -p | grep -i "sk-ant"` → empty)
 
 **History**
+
 - [ ] 17 merge commits, all `--no-ff`
 - [ ] All feature branches still present
 - [ ] Every commit is Conventional Commits format
@@ -961,7 +1046,7 @@ Order matters:
 - Do not put the Anthropic key in the extension, `.env` committed, or the dashboard.
 - Do not store un-redacted frames "temporarily."
 - Do not use `chrome.debugger` or CDP. It's a red flag and requires scary permissions.
-- Do not log raw page text, clipboard contents, or keystrokes. Log *event kinds*, not content.
+- Do not log raw page text, clipboard contents, or keystrokes. Log _event kinds_, not content.
 - Do not add an `alarms` interval below 30 s (Chrome clamps it and it looks like you didn't read the docs).
 - Do not use `crxjs`/`wxt`/any extension meta-framework — hand-rolled Vite config is more legible for a reviewer.
 - Do not add auth/multi-tenant user accounts. Device-scoped keys are the right scope for a take-home; say so in the trade-offs.
@@ -972,7 +1057,7 @@ Order matters:
 
 ## APPENDIX A — DRAFT ANSWER FOR FORM QUESTION 2
 
-> *"What was your approach on the first question? Explain briefly the steps that you used."*
+> _"What was your approach on the first question? Explain briefly the steps that you used."_
 
 Paste-ready (~200 words — tighten to taste):
 
@@ -984,7 +1069,7 @@ Paste-ready (~200 words — tighten to taste):
 >
 > **3 — Redact before the network.** The content script reports bounding boxes of password/card/OTP fields; those regions are black-boxed on an OffscreenCanvas and text is scrubbed before anything is uploaded. If the scanner can't be reached, the frame is dropped — fail-closed.
 >
-> **4 — Only send what's new.** Each redacted frame gets a 64-bit dHash; frames within Hamming distance 8 of the last keyframe are discarded. On my test session this cut 612 frames to 34 (~94%).
+> **4 — Only send what's new.** Each redacted frame gets a 64-bit dHash; frames within Hamming distance 8 of the last keyframe are discarded. Captured-vs-uploaded counts are tracked per device and surfaced in `GET /v1/usage` and the dashboard.
 >
 > **5 — Understand.** Keyframes go through an offline-first IndexedDB outbox to an idempotent Fastify ingest endpoint, then a Postgres-queued worker sends 1–3 consecutive keyframes plus a sanitized context envelope to Claude with a forced tool schema, yielding strict JSON (category, UI state, visual transition, intent, entities). Results land in Postgres with embeddings.
 >
