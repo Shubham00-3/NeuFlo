@@ -4,9 +4,10 @@ import { db, sql } from "../db/client";
 import { events, sessions } from "../db/schema";
 
 export async function ensureSession(deviceId: string, sessionId: string, ts: Date): Promise<void> {
+  const tsIso = ts.toISOString();
   await sql`
     INSERT INTO sessions (id, device_id, started_at)
-    VALUES (${sessionId}, ${deviceId}, ${ts})
+    VALUES (${sessionId}, ${deviceId}, ${tsIso})
     ON CONFLICT (id) DO NOTHING
   `;
 }
@@ -41,16 +42,20 @@ export async function ingestBatch(deviceId: string, raw: unknown) {
     }
     try {
       const ts = new Date(ev.tsClient);
+      const tsIso = ts.toISOString();
       await ensureSession(deviceId, ev.sessionId, ts);
+      const elementJson = JSON.stringify(ev.element ?? null);
+      const metaJson = JSON.stringify(ev.meta ?? {});
+      const redactions = ev.redactionApplied ?? [];
       await sql`
         INSERT INTO events (
           id, device_id, session_id, kind, ts_client, monotonic_ms, tab_id,
           url, origin, title, element, frame_id, redaction_applied, meta, schema_version
         ) VALUES (
-          ${ev.eventId}, ${deviceId}, ${ev.sessionId}, ${ev.kind}, ${ts}, ${ev.monotonicMs},
+          ${ev.eventId}, ${deviceId}, ${ev.sessionId}, ${ev.kind}, ${tsIso}, ${ev.monotonicMs},
           ${ev.tabId ?? null}, ${ev.page?.url ?? null}, ${ev.page?.origin ?? null},
-          ${ev.page?.title ?? null}, ${JSON.stringify(ev.element ?? null)}::jsonb,
-          ${ev.frameRef ?? null}, ${ev.redactionApplied}, ${JSON.stringify(ev.meta)}::jsonb,
+          ${ev.page?.title ?? null}, ${elementJson}::jsonb,
+          ${ev.frameRef ?? null}, ${redactions}, ${metaJson}::jsonb,
           ${ev.schemaVersion}
         )
         ON CONFLICT (id) DO NOTHING

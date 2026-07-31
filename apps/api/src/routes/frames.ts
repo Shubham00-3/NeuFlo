@@ -44,8 +44,10 @@ export const frameRoutes: FastifyPluginAsync = async (app) => {
 
     const frameId = newId();
     const storageKey = `${req.device.id}/${meta.sessionId}/${frameId}.jpg`;
-    const capturedAt = meta.capturedAt ? new Date(meta.capturedAt) : new Date();
-    await ensureSession(req.device.id, meta.sessionId, capturedAt);
+    const capturedAt = meta.capturedAt
+      ? new Date(meta.capturedAt).toISOString()
+      : new Date().toISOString();
+    await ensureSession(req.device.id, meta.sessionId, new Date(capturedAt));
     await putFrameObject(storageKey, buf);
     await sql`
       INSERT INTO frames (
@@ -59,10 +61,15 @@ export const frameRoutes: FastifyPluginAsync = async (app) => {
     await sql`
       UPDATE sessions SET frame_count = frame_count + 1 WHERE id = ${meta.sessionId}
     `;
+    const jobPayload = JSON.stringify({
+      frameId,
+      deviceId: req.device.id,
+      sessionId: meta.sessionId,
+    });
     await sql`
       INSERT INTO jobs (kind, payload) VALUES (
         'analyze_frame',
-        ${sql.json({ frameId, deviceId: req.device.id, sessionId: meta.sessionId })}
+        ${jobPayload}::jsonb
       )
     `;
 

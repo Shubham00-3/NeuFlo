@@ -98,12 +98,14 @@ async function dailyRollup(payload: { deviceId: string }) {
     cost_usd: number;
     frames_sent: number;
   };
+  const breakdownJson = JSON.stringify(breakdown);
+  const topSitesJson = JSON.stringify(topSites);
   await sql`
     INSERT INTO daily_rollups (
       device_id, day, breakdown, top_sites, frames_captured, frames_sent,
       tokens_in, tokens_out, cost_usd
     ) VALUES (
-      ${payload.deviceId}, ${day}::date, ${sql.json(breakdown)}, ${sql.json(topSites)},
+      ${payload.deviceId}, ${day}::date, ${breakdownJson}::jsonb, ${topSitesJson}::jsonb,
       ${c.frames_sent}, ${c.frames_sent}, ${c.tokens_in}, ${c.tokens_out}, ${c.cost_usd}
     )
     ON CONFLICT (device_id, day) DO UPDATE SET
@@ -119,20 +121,21 @@ async function dailyRollup(payload: { deviceId: string }) {
 async function loop() {
   console.log("[worker] started, concurrency", CONCURRENCY);
   // periodic purge job seed
-  setInterval(() => {
-    void sql`
+  setInterval(
+    () => {
+      void sql`
       INSERT INTO jobs (kind, payload)
       SELECT 'purge', '{}'::jsonb
       WHERE NOT EXISTS (
         SELECT 1 FROM jobs WHERE kind = 'purge' AND status = 'pending'
       )
     `.catch(() => undefined);
-  }, 60 * 60 * 1000);
+    },
+    60 * 60 * 1000,
+  );
 
   for (;;) {
-    const claims = await Promise.all(
-      Array.from({ length: CONCURRENCY }, () => claimJob()),
-    );
+    const claims = await Promise.all(Array.from({ length: CONCURRENCY }, () => claimJob()));
     const jobs = claims.filter(Boolean);
     if (!jobs.length) {
       await new Promise((r) => setTimeout(r, 1000));

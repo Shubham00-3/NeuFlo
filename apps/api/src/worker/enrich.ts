@@ -28,9 +28,7 @@ export async function enrichFrame(payload: {
     WHERE id = ${payload.frameId} AND device_id = ${payload.deviceId}
     LIMIT 1
   `;
-  const frame = frameRows[0] as
-    | { id: string; storage_key: string; captured_at: Date }
-    | undefined;
+  const frame = frameRows[0] as { id: string; storage_key: string; captured_at: Date } | undefined;
   if (!frame) throw new Error("frame_not_found");
 
   const bytes = await getObjectBytes(frame.storage_key);
@@ -56,8 +54,7 @@ export async function enrichFrame(payload: {
       url: (recent[0] as { url?: string } | undefined)?.url,
       title: (recent[0] as { title?: string } | undefined)?.title,
       recentKinds: (recent as Array<{ kind: string }>).map((r) => r.kind).reverse(),
-      previousCategory: (prev[0] as { activity_category?: string } | undefined)
-        ?.activity_category,
+      previousCategory: (prev[0] as { activity_category?: string } | undefined)?.activity_category,
     },
   });
 
@@ -70,6 +67,7 @@ export async function enrichFrame(payload: {
   }
 
   const analysisId = newId();
+  const entitiesJson = JSON.stringify(a.entities);
   await sql`
     INSERT INTO frame_analyses (
       id, frame_id, model, provider, activity_category, app_or_site, ui_state,
@@ -78,7 +76,7 @@ export async function enrichFrame(payload: {
     ) VALUES (
       ${analysisId}, ${payload.frameId}, ${result.model}, ${result.provider},
       ${a.activityCategory}, ${a.appOrSite}, ${a.uiState}, ${a.visualTransition},
-      ${a.intent}, ${sql.json(a.entities)}, ${a.containsSensitive}, ${a.summary},
+      ${a.intent}, ${entitiesJson}::jsonb, ${a.containsSensitive}, ${a.summary},
       ${a.confidence}, ${result.inputTokens}, ${result.outputTokens},
       ${result.costUsd}, ${result.latencyMs}
     )

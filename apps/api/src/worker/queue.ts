@@ -47,7 +47,8 @@ export async function failJob(id: number, error: string, attempts: number): Prom
 }
 
 export async function enqueueJob(kind: string, payload: Record<string, unknown>): Promise<void> {
+  const json = JSON.stringify(payload);
   await sql`
-    INSERT INTO jobs (kind, payload) VALUES (${kind}, ${sql.json(payload)})
+    INSERT INTO jobs (kind, payload) VALUES (${kind}, ${json}::jsonb)
   `;
 }

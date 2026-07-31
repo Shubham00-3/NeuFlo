@@ -26,9 +26,10 @@ export const exportRoutes: FastifyPluginAsync = async (app) => {
   app.delete("/v1/device/data", async (req, reply) => {
     if (!req.device) return reply.code(401).send({ error: "unauthorized" });
     const deviceId = req.device.id;
+    const purgeDetail = JSON.stringify({ at: new Date().toISOString() });
     await sql`
       INSERT INTO audit_log (device_id, action, detail)
-      VALUES (${deviceId}, 'purged', ${sql.json({ at: new Date().toISOString() })})
+      VALUES (${deviceId}, 'purged', ${purgeDetail}::jsonb)
     `;
     // Cascade from devices would wipe all — keep device row but clear data
     await sql`DELETE FROM events WHERE device_id = ${deviceId}`;

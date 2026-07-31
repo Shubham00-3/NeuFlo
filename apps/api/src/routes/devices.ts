@@ -16,15 +16,16 @@ export const deviceRoutes: FastifyPluginAsync = async (app) => {
     const deviceId = newId();
     const apiKey = newApiKey();
     const apiKeyHash = hashApiKey(apiKey);
-    const now = new Date();
+    const now = new Date().toISOString();
     await sql`
       INSERT INTO devices (id, api_key_hash, label, user_agent, consent_version, consented_at)
       VALUES (${deviceId}, ${apiKeyHash}, ${body.label ?? null}, ${body.userAgent ?? null},
               ${body.consentVersion}, ${now})
     `;
+    const detail = JSON.stringify({ consentVersion: body.consentVersion });
     await sql`
       INSERT INTO audit_log (device_id, action, detail)
-      VALUES (${deviceId}, 'consent_granted', ${JSON.stringify({ consentVersion: body.consentVersion })}::jsonb)
+      VALUES (${deviceId}, 'consent_granted', ${detail}::jsonb)
     `;
     return reply.code(201).send({ deviceId, apiKey });
   });
