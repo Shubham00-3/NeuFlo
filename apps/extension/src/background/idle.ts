@@ -5,6 +5,7 @@ import { logger } from "../lib/logger";
 
 export function installIdleDetection(
   onSignal?: (kind: "idle_start" | "idle_end") => void,
+  onCapture: (trigger: "idle_end") => Promise<unknown> = tryCaptureActive,
 ): void {
   try {
     chrome.idle.setDetectionInterval(IDLE_DETECT_SECS);
@@ -21,7 +22,7 @@ export function installIdleDetection(
       await saveState({ isIdle: false });
       onSignal?.("idle_end");
       logger.info("idle end");
-      await tryCaptureActive("idle_end");
+      await onCapture("idle_end");
     }
   });
 }

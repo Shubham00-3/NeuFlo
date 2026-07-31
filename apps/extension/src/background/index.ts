@@ -23,7 +23,7 @@ installTabListeners((kind) => {
 }, captureAndUpload);
 installIdleDetection((kind) => {
   void emitKind(kind);
-});
+}, captureAndUpload);
 installOutboxAlarms();
 
 const TRIGGER_MAP: Record<string, Trigger> = {
@@ -222,7 +222,7 @@ chrome.runtime.onStartup.addListener(() => logger.info("onStartup"));
 chrome.alarms.create("heartbeat", { periodInMinutes: 1 });
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "heartbeat") {
-    void tryCaptureActive("heartbeat");
+    void captureAndUpload("heartbeat");
     void flushOutbox();
   }
 });
