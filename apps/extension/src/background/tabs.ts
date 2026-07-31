@@ -32,6 +32,6 @@ export function installTabListeners(
   });
 }
 
-export async function captureFromTrigger(trigger: Trigger): Promise<void> {
-  await tryCaptureActive(trigger);
-}
+// Note: no `captureFromTrigger` helper here on purpose. It existed, was unused,
+// and called tryCaptureActive directly — i.e. it captured without uploading.
+// Capture entry points must go through index.ts's captureAndUpload.
